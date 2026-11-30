@@ -49,4 +49,20 @@ describe('computeTypeStats', () => {
     ])
     expect(total).toMatchObject({ typeKey: 'total', attempts: 3, solved: 2, skipped: 1, medianActiveMs: 20000 })
   })
+
+  it('rates every question separately, skipped questions as unanswered', () => {
+    const unanswered = { tries: 0, wrongValues: [], solvedAtMs: null, revealed: false }
+    const revealed = { tries: 3, wrongValues: [1, 2, 3], solvedAtMs: null, revealed: true }
+    const [stats] = computeTypeStats(['t'], [
+      row({ answers: [solvedFirstTry, solvedFirstTry, solvedSecondTry] }),
+      row({ answers: [solvedFirstTry, revealed], status: 'revealed' }),
+      row({ answers: [solvedSecondTry, unanswered], status: 'skipped' })
+    ])
+    expect(stats!.questions).toEqual({ questions: 7, firstTryRate: 3 / 7, laterRate: 2 / 7, revealedRate: 1 / 7, unansweredRate: 1 / 7 })
+    expect(stats!.byPosition.map(position => position.questions)).toEqual([3, 3, 1])
+    expect(stats!.byPosition[0]!.firstTryRate).toBe(2 / 3)
+    expect(stats!.byPosition[1]).toMatchObject({ firstTryRate: 1 / 3, revealedRate: 1 / 3, unansweredRate: 1 / 3 })
+    // No problem had every question right on the first try, although 3 of 7 questions were.
+    expect(stats!.firstTryRate).toBe(0)
+  })
 })

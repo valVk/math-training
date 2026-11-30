@@ -21,6 +21,7 @@ const analysisSchema = z.object({
 const SYSTEM_PROMPT = `You help a parent understand how their child (3rd grade, Bulgarian school) is doing in math practice.
 You receive per-topic statistics and recent attempts, including the wrong numbers the child typed.
 Look for misconceptions behind wrong answers (for example adding instead of multiplying in "N пъти повече" problems, or off-by-ten carrying errors), not only for slow topics.
+Each topic has "firstTryRate" (whole problems with every question right on the first try) and "questions" (every question counted separately: first try, solved after mistakes, answer revealed, unanswered because the problem was skipped or unfinished; the four add up to 1). Judge accuracy mainly by questions: a problem with one slip in three questions is mostly right. Unanswered questions are not wrong answers. "byPosition" gives the same per question number; a drop from the 1st to later questions means the child struggles to carry a result into the next step rather than with the arithmetic itself. Rates over fewer than about 10 questions are unreliable.
 Translation usage means the child opened the Russian translation of the problem: a hint that reading, not math, was the obstacle.
 Teacher usage means the child opened the topic's general explanation of how to solve such problems: a sign the method itself is not yet clear.
 Topics with too few attempts deserve a cautious verdict. Suggest an order that puts topics needing practice first while keeping some easy ones for confidence.`

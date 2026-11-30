@@ -56,13 +56,31 @@ export interface TypeSetting {
   enabled: boolean
 }
 
+/**
+ * Outcome of each question (answer field) separately; the four rates are disjoint and add up to 1.
+ * A problem with three questions contributes three.
+ */
+export interface QuestionStats {
+  questions: number
+  firstTryRate: number | null
+  /** Solved, but after one or more wrong numbers. */
+  laterRate: number | null
+  revealedRate: number | null
+  /** Never answered: the problem was skipped or left unfinished. */
+  unansweredRate: number | null
+}
+
 export interface TypeStats {
   typeKey: string
   attempts: number
   solved: number
   skipped: number
   revealed: number
+  /** Share of problems with every question right on the first try. */
   firstTryRate: number | null
+  questions: QuestionStats
+  /** The same per question position (1st, 2nd, 3rd question of a problem). */
+  byPosition: QuestionStats[]
   medianActiveMs: number | null
   avgTries: number | null
   hintRate: number | null

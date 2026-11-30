@@ -1,4 +1,4 @@
-import type { AnswerProgress, AttemptStatus, TypeStats } from '../../shared/types'
+import type { AnswerProgress, AttemptStatus, QuestionStats, TypeStats } from '../../shared/types'
 import { TOTAL_KEY } from '../../shared/utils/statsKeys'
 
 export interface StatsAttemptRow {
@@ -24,6 +24,18 @@ function rate(part: number, total: number): number | null {
   return total === 0 ? null : part / total
 }
 
+function questionStats(items: AnswerProgress[]): QuestionStats {
+  const count = (test: (item: AnswerProgress) => boolean) => rate(items.filter(test).length, items.length)
+  const solved = (item: AnswerProgress) => item.solvedAtMs !== null && !item.revealed
+  return {
+    questions: items.length,
+    firstTryRate: count(item => solved(item) && item.tries <= 1),
+    laterRate: count(item => solved(item) && item.tries > 1),
+    revealedRate: count(item => item.revealed),
+    unansweredRate: count(item => !solved(item) && !item.revealed)
+  }
+}
+
 /** Aggregates finished attempts per type. Open attempts are ignored; abandoned ones count as skipped. */
 export function computeTypeStats(typeKeys: string[], rows: StatsAttemptRow[]): TypeStats[] {
   return typeKeys.map((typeKey) => {
@@ -36,6 +48,13 @@ export function computeTypeStats(typeKeys: string[], rows: StatsAttemptRow[]): T
     const allAnswers = progress.flat()
     const totalTries = allAnswers.reduce((sum, item) => sum + item.tries, 0)
 
+    // Questions are counted over every finished attempt: questions of a skipped or unfinished
+    // problem count as unanswered, not as wrong.
+    const finishedProgress = finished.map(row => JSON.parse(row.answers) as AnswerProgress[])
+    const positions = Math.max(0, ...finishedProgress.map(answers => answers.length))
+    const byPosition = Array.from({ length: positions }, (_, position) =>
+      questionStats(finishedProgress.flatMap(answers => answers[position] ? [answers[position]] : [])))
+
     return {
       typeKey,
       attempts: finished.length,
@@ -43,6 +62,8 @@ export function computeTypeStats(typeKeys: string[], rows: StatsAttemptRow[]): T
       skipped: finished.filter(row => row.status === 'skipped' || row.status === 'abandoned').length,
       revealed: finished.filter(row => row.status === 'revealed').length,
       firstTryRate: rate(firstTry, finished.length),
+      questions: questionStats(finishedProgress.flat()),
+      byPosition,
       medianActiveMs: median(solved.map(row => row.active_ms)),
       avgTries: allAnswers.length ? totalTries / allAnswers.length : null,
       hintRate: rate(finished.filter(row => row.hint_used === 1).length, finished.length),

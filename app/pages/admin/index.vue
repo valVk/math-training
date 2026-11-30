@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { AnalysisResult, AttemptStatus, StatsResponse, TypeSetting, TypeStats } from '#shared/types'
+import type { AnalysisResult, AttemptStatus, QuestionStats, StatsResponse, TypeSetting, TypeStats } from '#shared/types'
 
 const { t, pick, locale } = useLocale(PARENT_LOCALE)
 const toast = useToast()
@@ -41,16 +41,39 @@ const rows = computed(() => {
   return types.length && stats.value ? [...types, stats.value.total] : types
 })
 
+/** Below this many questions a topic's rates are mostly chance, so the row is dimmed (the legend says 10). */
+const FEW_QUESTIONS = 10
+
 const tableMeta = {
   class: {
-    tr: (row: { original: TypeStats }) => row.original.typeKey === TOTAL_KEY ? 'bg-ink-100/70 font-semibold' : ''
+    tr: (row: { original: TypeStats }) => row.original.typeKey === TOTAL_KEY
+      ? 'bg-ink-100/70 font-semibold'
+      : row.original.questions.questions < FEW_QUESTIONS ? 'text-ink-400' : ''
   }
 }
+
+/** The four disjoint outcomes of a question, in bar order. */
+const questionParts = [
+  { key: 'firstTryRate', label: 'qFirstTry', color: 'bg-moss-600' },
+  { key: 'laterRate', label: 'qLater', color: 'bg-moss-300' },
+  { key: 'revealedRate', label: 'qRevealed', color: 'bg-brass-400' },
+  { key: 'unansweredRate', label: 'qUnanswered', color: 'bg-ink-300' }
+] as const
+
+function questionTitle(questions: QuestionStats) {
+  return questionParts.map(part => `${t(part.label)}: ${formatPercent(questions[part.key])}`).join(', ')
+}
+
+const positionSummary = computed(() => (stats.value?.total.byPosition ?? [])
+  .filter(position => position.questions > 0)
+  .map((position, index) => `${index + 1}: ${formatPercent(position.firstTryRate)} (${position.questions})`)
+  .join(' · '))
 
 const columns = computed<TableColumn<TypeStats>[]>(() => [
   { accessorKey: 'typeKey', header: t('colType') },
   { accessorKey: 'attempts', header: t('colAttempts') },
   { accessorKey: 'firstTryRate', header: t('colFirstTry') },
+  { id: 'questions', header: t('colQuestions') },
   { accessorKey: 'medianActiveMs', header: t('colMedian') },
   { accessorKey: 'avgTries', header: t('colTries') },
   { accessorKey: 'hintRate', header: t('colHint') },
@@ -169,6 +192,25 @@ const verdictLabel = { easy: 'verdictEasy', ok: 'verdictOk', hard: 'verdictHard'
               <span class="tabular">{{ formatPercent(row.original.firstTryRate) }}</span>
             </div>
           </template>
+          <template #questions-cell="{ row }">
+            <div
+              v-if="row.original.questions.questions"
+              class="flex items-center gap-2"
+              :title="questionTitle(row.original.questions)"
+            >
+              <div class="flex h-2 w-24 overflow-hidden rounded bg-ink-200">
+                <div
+                  v-for="part in questionParts"
+                  :key="part.key"
+                  :class="part.color"
+                  :style="{ width: formatPercent(row.original.questions[part.key]) }"
+                />
+              </div>
+              <span class="tabular">{{ formatPercent(row.original.questions.firstTryRate) }}</span>
+              <span class="tabular text-xs text-ink-500">({{ row.original.questions.questions }})</span>
+            </div>
+            <span v-else>-</span>
+          </template>
           <template #medianActiveMs-cell="{ row }">
             <span class="tabular">{{ formatDuration(row.original.medianActiveMs, units) }}</span>
           </template>
@@ -185,6 +227,30 @@ const verdictLabel = { easy: 'verdictEasy', ok: 'verdictOk', hard: 'verdictHard'
             <span class="tabular">{{ formatPercent(row.original.translationRate) }}</span>
           </template>
         </UTable>
+      </div>
+
+      <div
+        v-if="rows.length"
+        class="mt-3 space-y-1 text-sm text-ink-600"
+      >
+        <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>{{ t('colQuestions') }}:</span>
+          <span
+            v-for="part in questionParts"
+            :key="part.key"
+            class="flex items-center gap-1.5"
+          >
+            <span
+              class="size-2.5 rounded-sm"
+              :class="part.color"
+            />
+            {{ t(part.label) }}
+          </span>
+          <span class="text-ink-500">{{ t('fewQuestions') }}</span>
+        </p>
+        <p v-if="positionSummary">
+          {{ t('byPosition') }}: <span class="tabular">{{ positionSummary }}</span>
+        </p>
       </div>
     </section>
 
