@@ -5,8 +5,8 @@ import type { AnalysisResult, AttemptStatus, QuestionStats, StatsResponse, TypeS
 const { t, pick, locale } = useLocale(PARENT_LOCALE)
 const toast = useToast()
 
-/** Number of days, or 0 for today (from local midnight). */
-const days = ref(30)
+/** Number of days, or 0 for today (from local midnight). Today is the default view. */
+const days = ref(0)
 
 const query = computed(() => {
   if (days.value === 0) {
@@ -16,7 +16,9 @@ const query = computed(() => {
   }
   return { days: days.value }
 })
-const { data: stats, status, refresh } = await useFetch<StatsResponse>('/api/admin/stats', { query })
+// Fetched in the browser only: "today" starts at the parent's local midnight, which the server
+// (UTC in Docker) cannot know while rendering the page.
+const { data: stats, status, refresh } = await useFetch<StatsResponse>('/api/admin/stats', { query, server: false })
 usePolling(refresh)
 
 const units = computed(() => ({ seconds: t('seconds'), minutes: t('minutes') }))
@@ -174,7 +176,7 @@ const verdictLabel = { easy: 'verdictEasy', ok: 'verdictOk', hard: 'verdictHard'
         <UTable
           :data="rows"
           :columns="columns"
-          :loading="status === 'pending' && !stats"
+          :loading="!stats && status !== 'error'"
           :empty="t('noData')"
           :meta="tableMeta"
         >
