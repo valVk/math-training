@@ -12,6 +12,11 @@ const links = computed(() => loggedIn.value
   ? [{ to: '/admin', label: t('navStats') }, { to: '/admin/days', label: t('navDays') }, { to: '/admin/types', label: t('navTypes') }]
   : [{ to: '/', label: tChild('navPractice') }])
 
+/** A section stays highlighted on its sub-pages (a day under "По дням"); "/" and "/admin" match exactly. */
+function isActive(to: string) {
+  return route.path === to || (to !== '/' && to !== '/admin' && route.path.startsWith(`${to}/`))
+}
+
 async function logout() {
   await clear()
   await navigateTo('/')
@@ -36,7 +41,7 @@ async function logout() {
             :key="link.to"
             :to="link.to"
             class="rounded px-3 py-1.5 transition-colors"
-            :class="route.path === link.to ? 'bg-ink-700 text-ink-50' : 'text-ink-300 hover:text-ink-50'"
+            :class="isActive(link.to) ? 'bg-ink-700 text-ink-50' : 'text-ink-300 hover:text-ink-50'"
           >
             {{ link.label }}
           </NuxtLink>
