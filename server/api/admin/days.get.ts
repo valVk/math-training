@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { DayStats } from '#shared/types'
+import type { DayStats, TypeStats } from '#shared/types'
 import type { StatsAttemptRow } from '../../utils/stats'
 
 const querySchema = z.object({
@@ -19,7 +19,7 @@ function range(query: { days: number, since?: number, date?: string }): [number,
  * Finished attempts grouped by the local day the problem was served, newest day first, each with
  * the same per-topic stats as the main table. Days without finished problems are left out.
  */
-export default defineEventHandler(async (event): Promise<{ days: DayStats[] }> => {
+export default defineEventHandler(async (event): Promise<{ days: DayStats[], total: TypeStats }> => {
   await requireParent(event)
   const query = await getValidatedQuery(event, querySchema.parse)
   const rows = useDb().prepare(`SELECT a.type_key, a.status, a.active_ms, a.answers, a.hint_used, a.translation_opened,
@@ -40,6 +40,8 @@ export default defineEventHandler(async (event): Promise<{ days: DayStats[] }> =
 
   const order = loadTypeSettings().map(setting => setting.key)
   return {
+    // Over exactly the days listed, for the footer row.
+    total: computeTotalStats([...byDay.values()].flat()),
     days: [...byDay].map(([date, dayRows]) => ({
       date,
       activeMs: dayRows.reduce((sum, row) => sum + row.active_ms, 0),

@@ -6,7 +6,7 @@ const { t } = useLocale(PARENT_LOCALE)
 const days = ref(30)
 // Fetched in the browser only: days are cut at the parent's local midnight, which needs the browser's time zone.
 const query = computed(() => ({ days: days.value, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }))
-const { data, status, refresh } = await useFetch<{ days: DayStats[] }>('/api/admin/days', { query, server: false })
+const { data, status, refresh } = await useFetch<{ days: DayStats[], total: TypeStats }>('/api/admin/days', { query, server: false })
 usePolling(refresh)
 
 const periodItems = computed(() => [
@@ -16,13 +16,20 @@ const periodItems = computed(() => [
   { label: t('days365'), value: 365 }
 ])
 
-/** One row per day: the day's summary row, keyed by its date. */
-const rows = computed<TypeStats[]>(() => (data.value?.days ?? []).map(day => ({ ...day.total, typeKey: day.date })))
+/** One row per day (the day's summary, keyed by its date), then the whole period as the footer row. */
+const rows = computed<TypeStats[]>(() => {
+  const dayRows = (data.value?.days ?? []).map(day => ({ ...day.total, typeKey: day.date }))
+  return dayRows.length && data.value ? [...dayRows, data.value.total] : dayRows
+})
 
-const shortDay = (row: TypeStats) => dayTitle(row.typeKey, { weekday: 'short', day: 'numeric', month: 'long' })
+const rowLabel = (row: TypeStats) => row.typeKey === TOTAL_KEY
+  ? t('total')
+  : dayTitle(row.typeKey, { weekday: 'short', day: 'numeric', month: 'long' })
 
 function openDay(row: TypeStats) {
-  return navigateTo(`/admin/days/${row.typeKey}`)
+  if (row.typeKey !== TOTAL_KEY) {
+    return navigateTo(`/admin/days/${row.typeKey}`)
+  }
 }
 </script>
 
@@ -50,7 +57,7 @@ function openDay(row: TypeStats) {
       :rows="rows"
       :loading="!data && status !== 'error'"
       :label-header="t('colDate')"
-      :label="shortDay"
+      :label="rowLabel"
       selectable
       @select="openDay"
     />

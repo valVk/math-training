@@ -39,7 +39,7 @@ const tableMeta = {
       row.original.typeKey === TOTAL_KEY
         ? 'bg-ink-100/70 font-semibold'
         : row.original.questions.questions < FEW_QUESTIONS ? 'text-ink-400' : '',
-      props.selectable ? 'cursor-pointer hover:bg-ink-100/60' : ''
+      props.selectable && row.original.typeKey !== TOTAL_KEY ? 'cursor-pointer hover:bg-ink-100/60' : ''
     ].join(' ')
   }
 }
