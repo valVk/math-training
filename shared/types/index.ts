@@ -146,3 +146,14 @@ export interface CurrentAttempt {
   teacherUsed: boolean
   isReturn: boolean
 }
+
+/** One day of the parent's per-day statistics. */
+export interface DayStats {
+  /** Local calendar date, YYYY-MM-DD in the parent's time zone. */
+  date: string
+  /** Active time over all problems of the day. */
+  activeMs: number
+  /** Only topics practised that day, in the admin order. */
+  types: TypeStats[]
+  total: TypeStats
+}

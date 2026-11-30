@@ -9,7 +9,7 @@ useHead({ htmlAttrs: { lang: () => (isParentArea.value ? PARENT_LOCALE : CHILD_L
 
 // Parents get their own menu and home page; practice is for the child.
 const links = computed(() => loggedIn.value
-  ? [{ to: '/admin', label: t('navStats') }, { to: '/admin/types', label: t('navTypes') }]
+  ? [{ to: '/admin', label: t('navStats') }, { to: '/admin/days', label: t('navDays') }, { to: '/admin/types', label: t('navTypes') }]
   : [{ to: '/', label: tChild('navPractice') }])
 
 async function logout() {
