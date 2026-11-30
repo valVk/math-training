@@ -14,14 +14,14 @@ export default defineEventHandler(async (event): Promise<StatsResponse> => {
   // Problems a parent removed as broken are left out of everything the parent sees.
   const rows = db.prepare(`SELECT a.type_key, a.status, a.active_ms, a.answers, a.hint_used, a.translation_opened, a.teacher_used
     FROM attempts a JOIN problems p ON p.id = a.problem_id
-    WHERE a.served_at >= @since AND p.retired = 0`).all(params) as StatsAttemptRow[]
+    WHERE a.served_at >= @since AND p.retired = 0 AND a.deleted = 0`).all(params) as StatsAttemptRow[]
 
   const order = loadTypeSettings().map(setting => setting.key)
 
   const attemptRows = db.prepare(`SELECT a.id, a.problem_id, a.type_key, a.served_at, a.status, a.active_ms, a.answers,
       a.hint_used, a.translation_opened, a.teacher_used, a.is_return, p.data
     FROM attempts a JOIN problems p ON p.id = a.problem_id
-    WHERE a.served_at >= @since AND a.status != 'open' AND p.retired = 0
+    WHERE a.served_at >= @since AND a.status != 'open' AND p.retired = 0 AND a.deleted = 0
     ORDER BY a.id DESC LIMIT 400`).all(params) as Array<StatsAttemptRow & { id: number, problem_id: number, served_at: number, is_return: number, data: string }>
 
   // One entry per problem: its latest attempt, with the outcomes of the earlier ones (a problem

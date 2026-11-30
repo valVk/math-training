@@ -68,6 +68,10 @@ const MIGRATIONS: string[] = [
   // Last time the child did something on the attempt (opened it, answered, hint, translation).
   `
   ALTER TABLE attempts ADD COLUMN last_activity_at INTEGER;
+  `,
+  // A parent can delete a day (e.g. test runs) from the stats; the rows are kept, only hidden.
+  `
+  ALTER TABLE attempts ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;
   `
 ]
 

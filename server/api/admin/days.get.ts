@@ -10,28 +10,9 @@ const querySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
 })
 
-const HOUR_MS = 60 * 60 * 1000
-
-/** Local YYYY-MM-DD formatter; an unknown zone falls back to UTC instead of failing. */
-function dayFormatter(timeZone: string): Intl.DateTimeFormat {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
-  } catch {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' })
-  }
-}
-
-/**
- * The time window to read. A single day is read with a margin of more than a day on each side,
- * because its local midnight can be up to 14 hours away from UTC midnight; rows are then kept by
- * their local date.
- */
+/** The time window to read: one local day (kept by local date below) or the chosen period. */
 function range(query: { days: number, since?: number, date?: string }): [number, number] {
-  if (query.date) {
-    const utcMidnight = Date.parse(`${query.date}T00:00:00Z`)
-    return [utcMidnight - 36 * HOUR_MS, utcMidnight + 60 * HOUR_MS]
-  }
-  return [periodStart(query), Number.MAX_SAFE_INTEGER]
+  return query.date ? localDayWindow(query.date) : [periodStart(query), Number.MAX_SAFE_INTEGER]
 }
 
 /**
@@ -44,13 +25,13 @@ export default defineEventHandler(async (event): Promise<{ days: DayStats[] }> =
   const rows = useDb().prepare(`SELECT a.type_key, a.status, a.active_ms, a.answers, a.hint_used, a.translation_opened,
       a.teacher_used, a.served_at
     FROM attempts a JOIN problems p ON p.id = a.problem_id
-    WHERE a.served_at >= ? AND a.served_at < ? AND a.status != 'open' AND p.retired = 0
+    WHERE a.served_at >= ? AND a.served_at < ? AND a.status != 'open' AND p.retired = 0 AND a.deleted = 0
     ORDER BY a.served_at DESC`).all(...range(query)) as Array<StatsAttemptRow & { served_at: number }>
 
-  const format = dayFormatter(query.tz)
+  const format = localDayFormatter(query.tz)
   const byDay = new Map<string, StatsAttemptRow[]>()
   for (const row of rows) {
-    const date = format.format(row.served_at)
+    const date = format(row.served_at)
     if (query.date && date !== query.date) {
       continue
     }

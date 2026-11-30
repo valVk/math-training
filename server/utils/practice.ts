@@ -92,7 +92,8 @@ const PENDING_RETURNS_SQL = `
     AND a.status IN ('skipped', 'abandoned')
     AND p.generator_version = @version
     AND p.retired = 0
-    AND a.id = (SELECT MAX(b.id) FROM attempts b WHERE b.problem_id = a.problem_id AND b.user_email = a.user_email)`
+    AND a.deleted = 0
+    AND a.id = (SELECT MAX(b.id) FROM attempts b WHERE b.problem_id = a.problem_id AND b.user_email = a.user_email AND b.deleted = 0)`
 
 export function countPendingReturns(learner: string): number {
   const rows = useDb().prepare(`SELECT p.type_key, p.data ${PENDING_RETURNS_SQL}`)
