@@ -48,24 +48,57 @@ function questionTitle(questions: QuestionStats) {
   return QUESTION_PARTS.map(part => `${t(part.label)}: ${formatPercent(questions[part.key])}`).join(', ')
 }
 
+/** A header click cycles: highest first, lowest first, back to the original order. */
+const sort = ref<{ key: StatsSortKey, desc: boolean } | null>(null)
+
+function toggleSort(key: StatsSortKey) {
+  if (sort.value?.key !== key) {
+    sort.value = { key, desc: true }
+  } else if (sort.value.desc) {
+    sort.value = { key, desc: false }
+  } else {
+    sort.value = null
+  }
+}
+
+const sortedRows = computed(() => sort.value
+  ? sortStatsRows(props.rows, sort.value.key, sort.value.desc)
+  : props.rows)
+
+const UButton = resolveComponent('UButton')
+
+function sortHeader(key: StatsSortKey, label: string) {
+  const active = sort.value?.key === key
+  return () => h(UButton, {
+    'color': 'neutral',
+    'variant': 'ghost',
+    'size': 'sm',
+    'label': label,
+    'class': ['-mx-2.5 font-semibold', active ? 'text-ink-900' : ''],
+    'trailingIcon': active ? (sort.value!.desc ? 'i-lucide-arrow-down-wide-narrow' : 'i-lucide-arrow-up-narrow-wide') : 'i-lucide-arrow-up-down',
+    'aria-label': label,
+    'onClick': () => toggleSort(key)
+  })
+}
+
 const columns = computed<TableColumn<TypeStats>[]>(() => [
   { accessorKey: 'typeKey', header: props.labelHeader ?? t('colType') },
-  { accessorKey: 'attempts', header: t('colAttempts') },
-  { accessorKey: 'firstTryRate', header: t('colFirstTry') },
-  { id: 'questions', header: t('colQuestions') },
-  { accessorKey: 'medianActiveMs', header: t('colMedian') },
-  { accessorKey: 'avgTries', header: t('colTries') },
-  { accessorKey: 'hintRate', header: t('colHint') },
-  { accessorKey: 'teacherRate', header: t('colTeacher') },
-  { accessorKey: 'translationRate', header: t('colTranslation') },
-  { accessorKey: 'skipped', header: t('colSkipped') }
+  { accessorKey: 'attempts', header: sortHeader('attempts', t('colAttempts')) },
+  { accessorKey: 'firstTryRate', header: sortHeader('firstTryRate', t('colFirstTry')) },
+  { id: 'questions', header: sortHeader('questions', t('colQuestions')) },
+  { accessorKey: 'medianActiveMs', header: sortHeader('medianActiveMs', t('colMedian')) },
+  { accessorKey: 'avgTries', header: sortHeader('avgTries', t('colTries')) },
+  { accessorKey: 'hintRate', header: sortHeader('hintRate', t('colHint')) },
+  { accessorKey: 'teacherRate', header: sortHeader('teacherRate', t('colTeacher')) },
+  { accessorKey: 'translationRate', header: sortHeader('translationRate', t('colTranslation')) },
+  { accessorKey: 'skipped', header: sortHeader('skipped', t('colSkipped')) }
 ])
 </script>
 
 <template>
   <div class="overflow-x-auto rounded-lg border border-ink-200 bg-ink-50/60">
     <UTable
-      :data="rows"
+      :data="sortedRows"
       :columns="columns"
       :loading="loading"
       :empty="t('noData')"
