@@ -24,7 +24,24 @@ const HIDE_AFTER_IDLE_MS = 60 * 60 * 1000
 const problemType = computed(() => problem.value ? findProblemType(problem.value.typeKey) : undefined)
 const typeTitle = computed(() => problemType.value ? pick(problemType.value.title) : '')
 
+/**
+ * Problems finished today, solved or with an answer shown, mistakes or not. Fetched in the browser
+ * because "today" starts at the tablet's midnight.
+ */
+const doneToday = ref<number | null>(null)
+
+async function refreshDoneToday() {
+  const midnight = new Date()
+  midnight.setHours(0, 0, 0, 0)
+  try {
+    doneToday.value = (await $fetch<{ count: number }>('/api/problems/done-count', { query: { since: midnight.getTime() } })).count
+  } catch {
+    // The counter is a nicety; the practice works without it.
+  }
+}
+
 async function loadNext() {
+  refreshDoneToday()
   loading.value = true
   failed.value = false
   finishedStatus.value = null
@@ -86,6 +103,7 @@ usePolling(() => checkFinishedElsewhere().catch(() => {}))
 
 function onFinished(status: AttemptStatus) {
   if (status !== 'open') {
+    refreshDoneToday()
     timer.stop()
     finishedStatus.value = status
   }
@@ -195,6 +213,16 @@ onMounted(loadNext)
 
 <template>
   <div class="mx-auto max-w-4xl">
+    <p
+      v-if="doneToday !== null"
+      class="mb-3 flex items-center justify-end gap-2 text-lg text-ink-600 md:text-xl"
+    >
+      <UIcon
+        name="i-lucide-notebook-pen"
+        class="size-5"
+      />
+      {{ t('doneToday') }}: <span class="tabular font-semibold text-ink-800">{{ doneToday }}</span>
+    </p>
     <div
       v-if="loading"
       class="notebook rounded-lg border border-ink-200 p-10 text-center"
