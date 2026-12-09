@@ -20,10 +20,33 @@ const revealedValue = ref<number | null>(null)
 const busy = ref(false)
 const done = computed(() => props.solved || feedback.value === 'correct' || revealedValue.value !== null)
 
-async function onSubmit() {
-  if (busy.value || done.value || !value.value.trim()) {
+/**
+ * The typed number is shown big and must be confirmed before it is checked, so a slip of the finger
+ * is caught by the child instead of counting as a mistake. Input that is not a number goes straight
+ * to the check, which answers "not a number" without counting a try.
+ */
+const confirming = ref(false)
+const typed = computed(() => value.value.replace(/\s+/g, ''))
+const inputRef = useTemplateRef<{ inputRef: HTMLInputElement | null }>('input')
+
+function onSubmit() {
+  if (busy.value || done.value || !typed.value) {
     return
   }
+  if (/^-?\d+$/.test(typed.value)) {
+    confirming.value = true
+  } else {
+    return check()
+  }
+}
+
+function fix() {
+  confirming.value = false
+  nextTick(() => inputRef.value?.inputRef?.focus())
+}
+
+async function check() {
+  confirming.value = false
   busy.value = true
   try {
     const result = await props.submit(value.value)
@@ -68,8 +91,9 @@ async function onReveal() {
       @submit.prevent="onSubmit"
     >
       <UInput
+        ref="input"
         v-model="value"
-        :disabled="done"
+        :disabled="done || confirming"
         inputmode="numeric"
         autocomplete="off"
         size="xl"
@@ -83,7 +107,7 @@ async function onReveal() {
         class="text-xl text-ink-700 md:text-2xl"
       >{{ unit.bg }}</span>
       <UButton
-        v-if="!done"
+        v-if="!done && !confirming"
         type="submit"
         size="xl"
         class="text-lg"
@@ -101,6 +125,35 @@ async function onReveal() {
         {{ t('correct') }}
       </span>
     </form>
+
+    <div
+      v-if="confirming"
+      class="mt-4 flex flex-wrap items-center gap-4 rounded-md border border-brass-200 bg-brass-50 px-5 py-4"
+    >
+      <p class="text-xl text-ink-800 md:text-2xl">
+        {{ t('confirmAnswer') }}
+        <span class="font-mono tabular text-3xl font-semibold text-ink-950 md:text-4xl">{{ typed }}</span>
+        {{ unit.bg }}
+      </p>
+      <div class="flex gap-3">
+        <UButton
+          size="xl"
+          class="text-lg"
+          icon="i-lucide-check"
+          :label="t('confirmYes')"
+          @click="check"
+        />
+        <UButton
+          size="xl"
+          class="text-lg"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-pencil"
+          :label="t('confirmFix')"
+          @click="fix"
+        />
+      </div>
+    </div>
 
     <p
       v-if="!done && feedback === 'wrong'"

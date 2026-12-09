@@ -40,8 +40,11 @@ export interface PublicProblem {
 export type AttemptStatus = 'open' | 'solved' | 'skipped' | 'revealed' | 'abandoned'
 
 export interface AnswerProgress {
+  /** Checked answers, not counting the ones a parent marked as typos. */
   tries: number
   wrongValues: number[]
+  /** Wrong numbers a parent marked as typos; they count neither as tries nor as mistakes. */
+  typos?: number[]
   /** Active milliseconds into the attempt when this answer was solved. */
   solvedAtMs: number | null
   revealed: boolean
@@ -98,7 +101,7 @@ export interface RecentAttempt {
   status: AttemptStatus
   activeMs: number
   text: string
-  answers: Array<{ question: string, value: number, tries: number, wrongValues: number[], solved: boolean, revealed: boolean }>
+  answers: Array<{ question: string, value: number, tries: number, wrongValues: number[], typos: number[], solved: boolean, revealed: boolean }>
   hintUsed: boolean
   translationOpened: boolean
   teacherUsed: boolean
@@ -138,6 +141,7 @@ export interface CurrentAttempt {
     value: number
     tries: number
     wrongValues: number[]
+    typos: number[]
     solved: boolean
     revealed: boolean
   }>

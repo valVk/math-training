@@ -46,6 +46,7 @@ export default defineEventHandler(async (event): Promise<{ attempt: CurrentAttem
         value: answer.value,
         tries: progress[index]?.tries ?? 0,
         wrongValues: progress[index]?.wrongValues ?? [],
+        typos: progress[index]?.typos ?? [],
         solved: progress[index]?.solvedAtMs != null,
         revealed: progress[index]?.revealed ?? false
       })),

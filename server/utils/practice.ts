@@ -352,3 +352,22 @@ export function retireProblem(problemId: number, learner: string) {
   db.prepare(`UPDATE attempts SET status = 'skipped', finished_at = ? WHERE problem_id = ? AND user_email = ? AND status = 'open'`)
     .run(Date.now(), problemId, learner)
 }
+
+/**
+ * A parent marks a wrong number of an answer as a typo, or takes that back (see `markTypo`). Works
+ * on open and finished attempts; the stats follow because they are computed from `tries`.
+ */
+export function setTypo(attemptId: number, learner: string, change: { answerIndex: number, index: number, value: number, typo: boolean }) {
+  const db = useDb()
+  const row = db.prepare('SELECT answers FROM attempts WHERE id = ? AND user_email = ?').get(attemptId, learner) as { answers: string } | undefined
+  if (!row) {
+    throw createError({ statusCode: 404, statusMessage: 'Attempt not found' })
+  }
+  const progress = JSON.parse(row.answers) as AnswerProgress[]
+  const item = answerIndexOrThrow(progress, change.answerIndex)
+  const changed = change.typo ? markTypo(item, change.index, change.value) : unmarkTypo(item, change.index, change.value)
+  if (!changed) {
+    throw createError({ statusCode: 409, statusMessage: 'The answer changed meanwhile, reload' })
+  }
+  db.prepare('UPDATE attempts SET answers = ? WHERE id = ?').run(JSON.stringify(progress), attemptId)
+}

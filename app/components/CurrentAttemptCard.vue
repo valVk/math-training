@@ -181,12 +181,13 @@ const typeTitle = (key: string) => {
                 {{ answer.solved ? t('currentSolved') : answer.revealed ? t('statusRevealed') : t('currentWaiting') }}
               </span>
               <span v-if="answer.tries">{{ t('currentTries') }}: <span class="tabular">{{ answer.tries }}</span></span>
-              <span
-                v-if="answer.wrongValues.length"
-                class="text-brick-700"
-              >
-                {{ t('wrongTyped') }}: <span class="font-mono tabular">{{ answer.wrongValues.join(', ') }}</span>
-              </span>
+              <WrongValues
+                :attempt-id="attempt.id"
+                :answer-index="index"
+                :wrong-values="answer.wrongValues"
+                :typos="answer.typos"
+                @changed="refresh"
+              />
             </p>
           </div>
         </li>

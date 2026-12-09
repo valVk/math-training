@@ -331,12 +331,13 @@ const verdictLabel = { easy: 'verdictEasy', ok: 'verdictOk', hard: 'verdictHard'
               />
               <span class="text-ink-700">{{ answer.question }}</span>
               <span class="text-ink-500">{{ t('currentAnswer') }}: <span class="font-mono tabular text-ink-800">{{ answer.value }}</span></span>
-              <span
-                v-if="answer.wrongValues.length"
-                class="text-brick-700"
-              >
-                ({{ t('wrongTyped') }}: <span class="font-mono tabular">{{ answer.wrongValues.join(', ') }}</span>)
-              </span>
+              <WrongValues
+                :attempt-id="attempt.id"
+                :answer-index="index"
+                :wrong-values="answer.wrongValues"
+                :typos="answer.typos"
+                @changed="refresh"
+              />
             </li>
           </ul>
         </li>
