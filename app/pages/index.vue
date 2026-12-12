@@ -28,9 +28,7 @@ const typeTitle = computed(() => problemType.value ? pick(problemType.value.titl
  * Problems finished today, solved or with an answer shown, mistakes or not. Fetched in the browser
  * because "today" starts at the tablet's midnight.
  */
-const doneToday = ref<{ count: number, firstTryRate: number | null } | null>(null)
-/** Circumference of the small progress ring (r = 8). */
-const RING = 2 * Math.PI * 8
+const doneToday = ref<{ count: number, answers: number, firstTry: number } | null>(null)
 
 async function refreshDoneToday() {
   const midnight = new Date()
@@ -224,33 +222,13 @@ onMounted(loadNext)
         class="size-5"
       />
       {{ t('doneToday') }}: <span class="tabular font-semibold text-ink-800">{{ doneToday.count }}</span>
-      <template v-if="doneToday.firstTryRate !== null">
+      <template v-if="doneToday.answers">
         <span class="text-ink-300">·</span>
-        <svg
-          viewBox="0 0 20 20"
-          class="size-5 -rotate-90"
-          aria-hidden="true"
-        >
-          <circle
-            cx="10"
-            cy="10"
-            r="8"
-            fill="none"
-            stroke-width="3"
-            class="stroke-ink-200"
-          />
-          <circle
-            cx="10"
-            cy="10"
-            r="8"
-            fill="none"
-            stroke-width="3"
-            class="stroke-moss-500"
-            :stroke-dasharray="`${doneToday.firstTryRate * RING} ${RING}`"
-          />
-        </svg>
-        <span class="tabular font-semibold text-ink-800">{{ formatPercent(doneToday.firstTryRate) }}</span>
+        <span class="tabular font-semibold text-ink-800">{{ doneToday.firstTry }}</span>
+        {{ t('outOf') }}
+        <span class="tabular font-semibold text-ink-800">{{ doneToday.answers }}</span>
         {{ t('firstTryToday') }}
+        <span class="tabular">({{ formatPercent(doneToday.firstTry / doneToday.answers) }})</span>
       </template>
     </p>
     <div

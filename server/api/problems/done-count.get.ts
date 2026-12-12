@@ -7,8 +7,8 @@ const querySchema = z.object({
 })
 
 /**
- * How many problems the child finished (solved, or with an answer shown) since `since`, and the
- * share of their answers right on the first try (null before the first finished problem).
+ * How many problems the child finished (solved, or with an answer shown) since `since`, how many
+ * answers those problems had and how many of them were right on the first try.
  */
 export default defineEventHandler(async (event) => {
   const { since } = await getValidatedQuery(event, querySchema.parse)
@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
   const firstTry = answers.filter(item => item.solvedAtMs !== null && !item.revealed && item.tries <= 1).length
   return {
     count: rows.length,
-    firstTryRate: answers.length ? firstTry / answers.length : null
+    answers: answers.length,
+    firstTry
   }
 })
