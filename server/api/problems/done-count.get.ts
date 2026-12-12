@@ -7,19 +7,15 @@ const querySchema = z.object({
 })
 
 /**
- * How many problems the child finished (solved, or with an answer shown) since `since`, how many
- * answers those problems had and how many of them were right on the first try.
+ * How many problems the child finished (solved, or with an answer shown) since `since`, and how many
+ * of them were solved on the first try: every answer right at the first attempt, none revealed.
  */
 export default defineEventHandler(async (event) => {
   const { since } = await getValidatedQuery(event, querySchema.parse)
   const rows = useDb().prepare(`SELECT answers FROM attempts
     WHERE user_email = ? AND status IN ('solved', 'revealed') AND finished_at >= ? AND deleted = 0`)
     .all(LEARNER, since) as Array<{ answers: string }>
-  const answers = rows.flatMap(row => JSON.parse(row.answers) as AnswerProgress[])
-  const firstTry = answers.filter(item => item.solvedAtMs !== null && !item.revealed && item.tries <= 1).length
-  return {
-    count: rows.length,
-    answers: answers.length,
-    firstTry
-  }
+  const firstTry = rows.filter(row => (JSON.parse(row.answers) as AnswerProgress[])
+    .every(item => item.solvedAtMs !== null && !item.revealed && item.tries <= 1)).length
+  return { count: rows.length, firstTry }
 })

@@ -28,7 +28,7 @@ const typeTitle = computed(() => problemType.value ? pick(problemType.value.titl
  * Problems finished today, solved or with an answer shown, mistakes or not. Fetched in the browser
  * because "today" starts at the tablet's midnight.
  */
-const doneToday = ref<{ count: number, answers: number, firstTry: number } | null>(null)
+const doneToday = ref<{ count: number, firstTry: number } | null>(null)
 
 async function refreshDoneToday() {
   const midnight = new Date()
@@ -222,13 +222,10 @@ onMounted(loadNext)
         class="size-5"
       />
       {{ t('doneToday') }}: <span class="tabular font-semibold text-ink-800">{{ doneToday.count }}</span>
-      <template v-if="doneToday.answers">
+      <template v-if="doneToday.count">
         <span class="text-ink-300">·</span>
-        <span class="tabular font-semibold text-ink-800">{{ doneToday.firstTry }}</span>
-        {{ t('outOf') }}
-        <span class="tabular font-semibold text-ink-800">{{ doneToday.answers }}</span>
+        <span class="tabular font-semibold text-ink-800">{{ formatPercent(doneToday.firstTry / doneToday.count) }}</span>
         {{ t('firstTryToday') }}
-        <span class="tabular">({{ formatPercent(doneToday.firstTry / doneToday.answers) }})</span>
       </template>
     </p>
     <div
