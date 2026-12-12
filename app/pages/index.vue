@@ -28,13 +28,15 @@ const typeTitle = computed(() => problemType.value ? pick(problemType.value.titl
  * Problems finished today, solved or with an answer shown, mistakes or not. Fetched in the browser
  * because "today" starts at the tablet's midnight.
  */
-const doneToday = ref<number | null>(null)
+const doneToday = ref<{ count: number, firstTryRate: number | null } | null>(null)
+/** Circumference of the small progress ring (r = 8). */
+const RING = 2 * Math.PI * 8
 
 async function refreshDoneToday() {
   const midnight = new Date()
   midnight.setHours(0, 0, 0, 0)
   try {
-    doneToday.value = (await $fetch<{ count: number }>('/api/problems/done-count', { query: { since: midnight.getTime() } })).count
+    doneToday.value = await $fetch('/api/problems/done-count', { query: { since: midnight.getTime() } })
   } catch {
     // The counter is a nicety; the practice works without it.
   }
@@ -215,13 +217,41 @@ onMounted(loadNext)
   <div class="mx-auto max-w-4xl">
     <p
       v-if="doneToday !== null"
-      class="mb-3 flex items-center justify-end gap-2 text-lg text-ink-600 md:text-xl"
+      class="mb-3 flex flex-wrap items-center justify-end gap-2 text-lg text-ink-600 md:text-xl"
     >
       <UIcon
         name="i-lucide-notebook-pen"
         class="size-5"
       />
-      {{ t('doneToday') }}: <span class="tabular font-semibold text-ink-800">{{ doneToday }}</span>
+      {{ t('doneToday') }}: <span class="tabular font-semibold text-ink-800">{{ doneToday.count }}</span>
+      <template v-if="doneToday.firstTryRate !== null">
+        <span class="text-ink-300">·</span>
+        <svg
+          viewBox="0 0 20 20"
+          class="size-5 -rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx="10"
+            cy="10"
+            r="8"
+            fill="none"
+            stroke-width="3"
+            class="stroke-ink-200"
+          />
+          <circle
+            cx="10"
+            cy="10"
+            r="8"
+            fill="none"
+            stroke-width="3"
+            class="stroke-moss-500"
+            :stroke-dasharray="`${doneToday.firstTryRate * RING} ${RING}`"
+          />
+        </svg>
+        <span class="tabular font-semibold text-ink-800">{{ formatPercent(doneToday.firstTryRate) }}</span>
+        {{ t('firstTryToday') }}
+      </template>
     </p>
     <div
       v-if="loading"
